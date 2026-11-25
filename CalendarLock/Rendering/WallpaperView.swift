@@ -100,7 +100,7 @@ struct WallpaperView: View {
 
     private var showsCurrent: Bool { settings.showCurrentTemperature && content.current != nil }
     /// The large temperature under the clock, capped so the line fits the width.
-    private var currentFontSize: CGFloat { min(fontSize * 2.1, size.width * 0.085) }
+    private var currentFontSize: CGFloat { min(fontSize * 2.7, size.width * 0.11) }
     /// Height of the current-temperature line in points, including the gap below it.
     private var currentLineHeight: CGFloat {
         guard showsCurrent else { return 0 }
@@ -362,7 +362,7 @@ struct CurrentWeatherLine: View {
                 .font(.system(size: fontSize * 0.72))
             if let place {
                 Text(Self.shortName(place))
-                    .font(.system(size: fontSize * 0.5, weight: .medium, design: .rounded))
+                    .font(.system(size: fontSize * 0.52, weight: .medium, design: .rounded))
                     .opacity(0.9)
             }
         }

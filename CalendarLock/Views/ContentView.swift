@@ -503,7 +503,15 @@ private struct WeatherSection: View {
             Toggle("Wetter für 5 Tage", isOn: $settings.showWeather)
             Toggle("Aktuelle Temperatur", isOn: $settings.showCurrentTemperature)
             if settings.showWeather || settings.showCurrentTemperature {
-                if let location = settings.weatherLocation {
+                Toggle("Ort automatisch (Standort)", isOn: $settings.weatherFollowsLocation)
+                if settings.weatherFollowsLocation {
+                    LabeledContent("Ort", value: locatedPlace?.name ?? "wird ermittelt …")
+                    if locationDenied {
+                        Text("Kein Zugriff auf den Standort. Erlaube ihn unter Einstellungen › Apps › Calendar Lock › Standort. Bis dahin gilt der gesuchte Ort.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } else if let location = settings.weatherLocation {
                     LabeledContent("Ort", value: location.name)
                 }
                 if settings.showWeather {
@@ -517,7 +525,7 @@ private struct WeatherSection: View {
                     Slider(value: $settings.weatherTop, in: WallpaperSettings.weatherTopRange)
                 }
                 HStack {
-                    TextField("Ort suchen, z. B. Hamburg", text: $query)
+                    TextField(settings.weatherFollowsLocation ? "Ersatz-Ort suchen, z. B. Hamburg" : "Ort suchen, z. B. Hamburg", text: $query)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
@@ -543,8 +551,19 @@ private struct WeatherSection: View {
         } header: {
             Text("Wetter")
         } footer: {
-            Text("Das Wetter steht direkt unter der Uhr. Hast du Widgets auf dem Sperrbildschirm, schieb den Regler etwas nach rechts. Die aktuelle Temperatur gilt für den Moment, in dem das Bild erstellt wird; lass die Automation mehrmals am Tag laufen, damit sie aktuell bleibt. Wetterdaten von Open-Meteo.com (CC BY 4.0).")
+            Text("Das Wetter steht direkt unter der Uhr. Hast du Widgets auf dem Sperrbildschirm, schieb den Regler etwas nach rechts. Die aktuelle Temperatur gilt für den Moment, in dem das Bild erstellt wird; lass die Automation mehrmals am Tag laufen, damit sie aktuell bleibt. Mit „Ort automatisch“ nimmt die App den Ort, an dem dein iPhone gerade ist (auf etwa 1 km gerundet). Wetterdaten von Open-Meteo.com (CC BY 4.0).")
         }
+        .task(id: settings.weatherFollowsLocation) { await updateLocatedPlace() }
+    }
+
+    @State private var locatedPlace: WeatherLocation? = LocationService.lastPlace
+    @State private var locationDenied = false
+
+    /// Asks for the location when "Ort automatisch" is on, so the user sees the place.
+    private func updateLocatedPlace() async {
+        guard settings.weatherFollowsLocation else { return }
+        locatedPlace = await LocationService.shared.currentPlace(askForPermission: true)
+        locationDenied = LocationService.shared.isDenied
     }
 
     private func search() async {

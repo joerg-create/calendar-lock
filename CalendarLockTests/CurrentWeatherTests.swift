@@ -65,3 +65,19 @@ final class CurrentWeatherTests: XCTestCase {
         XCTAssertEqual(CurrentWeatherLine.shortName("Köln"), "Köln")
     }
 }
+
+final class LocationPlaceTests: XCTestCase {
+    func testPositionIsRoundedToAboutOneKilometer() {
+        XCTAssertEqual(LocationService.rounded(53.551086), 53.55)
+        XCTAssertEqual(LocationService.rounded(9.993682), 9.99)
+        XCTAssertEqual(LocationService.rounded(-0.126), -0.13)
+    }
+
+    func testFollowingTheLocationIsOffByDefaultAndForOldSettings() throws {
+        XCTAssertFalse(WallpaperSettings().weatherFollowsLocation)
+        let old = try JSONDecoder().decode(WallpaperSettings.self, from: Data(#"{"showWeather":true}"#.utf8))
+        XCTAssertFalse(old.weatherFollowsLocation)
+        let on = try JSONDecoder().decode(WallpaperSettings.self, from: Data(#"{"weatherFollowsLocation":true}"#.utf8))
+        XCTAssertTrue(on.weatherFollowsLocation)
+    }
+}
