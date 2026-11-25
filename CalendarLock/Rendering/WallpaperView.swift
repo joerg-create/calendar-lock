@@ -17,6 +17,9 @@ struct WallpaperContent {
     var photoFraming = PhotoEntry()
     /// Today's weather code, for the "Wetter" background.
     var weatherCode: Int?
+    /// The temperature right now, for the line under the clock.
+    var current: CurrentWeather?
+    var placeName: String?
 
     static func sample(now: Date = Date()) -> WallpaperContent {
         func event(_ id: String, _ title: String, hours: Double, allDay: Bool = false, _ color: RGBColor) -> AgendaItem {
@@ -94,11 +97,27 @@ struct WallpaperView: View {
     }
     /// Height of the weather card in points.
     private var weatherCardHeight: CGFloat { weatherFontSize * (WeatherStrip.heightFactor + 0.9) }
+
+    private var showsCurrent: Bool { settings.showCurrentTemperature && content.current != nil }
+    /// The large temperature under the clock, capped so the line fits the width.
+    private var currentFontSize: CGFloat { min(fontSize * 2.1, size.width * 0.085) }
+    /// Height of the current-temperature line in points, including the gap below it.
+    private var currentLineHeight: CGFloat {
+        guard showsCurrent else { return 0 }
+        return currentFontSize * CurrentWeatherLine.heightFactor + fontSize * Layout.blockSpacing * 0.6
+    }
+    /// Where the weather row starts: below the current temperature when it is shown.
+    private var weatherStripTop: CGFloat { weatherTop + currentLineHeight / size.height }
     /// Where the agenda starts: below the weather when it is shown, otherwise
     /// below the clock and the Lock Screen widgets.
     private var contentTop: CGFloat {
-        guard showsWeather else { return Layout.contentTop }
-        return weatherTop + (weatherCardHeight + fontSize * Layout.blockSpacing) / size.height
+        if showsWeather {
+            return weatherStripTop + (weatherCardHeight + fontSize * Layout.blockSpacing) / size.height
+        }
+        if showsCurrent {
+            return max(Layout.contentTop, weatherTop + (currentLineHeight + fontSize * Layout.blockSpacing * 0.4) / size.height)
+        }
+        return Layout.contentTop
     }
     private var showsMonth: Bool { settings.showMonth && content.month != nil }
 
@@ -136,13 +155,19 @@ struct WallpaperView: View {
             }
             .padding(.top, size.height * contentTop)
 
+            if showsCurrent, let current = content.current {
+                CurrentWeatherLine(current: current, place: content.placeName, fontSize: currentFontSize)
+                    .frame(width: size.width - 2 * margin)
+                    .padding(.top, size.height * weatherTop)
+            }
+
             if showsWeather {
                 WeatherStrip(days: content.forecast, fontSize: weatherFontSize, textColor: textColor)
                     .padding(.vertical, weatherFontSize * 0.45)
                     .padding(.horizontal, weatherFontSize * 0.5)
                     .frame(width: size.width - 2 * margin)
                     .background(card)
-                    .padding(.top, size.height * weatherTop)
+                    .padding(.top, size.height * weatherStripTop)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -315,6 +340,43 @@ struct WallpaperView: View {
         // Too little room for the coming days: leave them out and give today the space.
         if split.upcoming == 0 { return (rows(in: available, sections: 1), 0) }
         return split
+    }
+}
+
+/// One line under the clock: large current temperature, weather symbol and place.
+/// Always white with a soft shadow, so it reads on every background without a card.
+struct CurrentWeatherLine: View {
+    let current: CurrentWeather
+    let place: String?
+    let fontSize: CGFloat
+
+    /// Height of the line in multiples of `fontSize`, used for the layout budget.
+    static let heightFactor: CGFloat = 1.25
+
+    var body: some View {
+        HStack(alignment: .center, spacing: fontSize * 0.3) {
+            Text("\(Int(current.temperature.rounded()))°")
+                .font(.system(size: fontSize, weight: .semibold, design: .rounded).monospacedDigit())
+            Image(systemName: current.symbolName)
+                .symbolRenderingMode(.multicolor)
+                .font(.system(size: fontSize * 0.72))
+            if let place {
+                Text(Self.shortName(place))
+                    .font(.system(size: fontSize * 0.5, weight: .medium, design: .rounded))
+                    .opacity(0.9)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.45), radius: fontSize * 0.12, y: fontSize * 0.03)
+        .frame(height: fontSize * Self.heightFactor)
+    }
+
+    /// "Hamburg (Hamburg, DE)" from the place search becomes "Hamburg".
+    static func shortName(_ name: String) -> String {
+        guard let bracket = name.firstIndex(of: "(") else { return name }
+        return name[..<bracket].trimmingCharacters(in: .whitespaces)
     }
 }
 

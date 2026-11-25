@@ -18,6 +18,8 @@ struct WallpaperSettings: Codable, Hashable {
     var showMonth: Bool = false
     /// Shows a 5-day forecast above the agenda.
     var showWeather: Bool = false
+    /// Shows the current temperature, symbol and place in one line under the clock.
+    var showCurrentTemperature: Bool = true
     var weatherLocation: WeatherLocation?
     /// Where the weather row starts, as a fraction of the screen height.
     /// Right below the clock is about 0.27; with Lock Screen widgets about 0.35.
@@ -56,6 +58,7 @@ struct WallpaperSettings: Codable, Hashable {
         showWeekNumber = (try? c.decodeIfPresent(Bool.self, forKey: .showWeekNumber)) ?? d.showWeekNumber
         showMonth = (try? c.decodeIfPresent(Bool.self, forKey: .showMonth)) ?? d.showMonth
         showWeather = (try? c.decodeIfPresent(Bool.self, forKey: .showWeather)) ?? d.showWeather
+        showCurrentTemperature = (try? c.decodeIfPresent(Bool.self, forKey: .showCurrentTemperature)) ?? d.showCurrentTemperature
         weatherLocation = try? c.decodeIfPresent(WeatherLocation.self, forKey: .weatherLocation)
         weatherTop = (try? c.decodeIfPresent(Double.self, forKey: .weatherTop)) ?? d.weatherTop
         weatherScale = (try? c.decodeIfPresent(Double.self, forKey: .weatherScale)) ?? d.weatherScale

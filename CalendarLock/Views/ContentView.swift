@@ -501,13 +501,16 @@ private struct WeatherSection: View {
     var body: some View {
         Section {
             Toggle("Wetter für 5 Tage", isOn: $settings.showWeather)
-            if settings.showWeather {
+            Toggle("Aktuelle Temperatur", isOn: $settings.showCurrentTemperature)
+            if settings.showWeather || settings.showCurrentTemperature {
                 if let location = settings.weatherLocation {
                     LabeledContent("Ort", value: location.name)
                 }
-                VStack(alignment: .leading) {
-                    Text("Größe")
-                    Slider(value: $settings.weatherScale, in: WallpaperSettings.weatherScaleRange)
+                if settings.showWeather {
+                    VStack(alignment: .leading) {
+                        Text("Größe")
+                        Slider(value: $settings.weatherScale, in: WallpaperSettings.weatherScaleRange)
+                    }
                 }
                 VStack(alignment: .leading) {
                     Text("Abstand zur Uhr")
@@ -540,7 +543,7 @@ private struct WeatherSection: View {
         } header: {
             Text("Wetter")
         } footer: {
-            Text("Das Wetter steht direkt unter der Uhr. Hast du Widgets auf dem Sperrbildschirm, schieb den Regler etwas nach rechts. Wetterdaten von Open-Meteo.com (CC BY 4.0).")
+            Text("Das Wetter steht direkt unter der Uhr. Hast du Widgets auf dem Sperrbildschirm, schieb den Regler etwas nach rechts. Die aktuelle Temperatur gilt für den Moment, in dem das Bild erstellt wird; lass die Automation mehrmals am Tag laufen, damit sie aktuell bleibt. Wetterdaten von Open-Meteo.com (CC BY 4.0).")
         }
     }
 

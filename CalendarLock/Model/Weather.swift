@@ -18,7 +18,10 @@ struct DailyForecast: Codable, Hashable, Identifiable {
     var id: Date { date }
 
     /// SF Symbol for the weather code.
-    var symbolName: String {
+    var symbolName: String { Self.symbolName(for: code) }
+
+    /// SF Symbol for a WMO weather code.
+    static func symbolName(for code: Int) -> String {
         switch code {
         case 0: "sun.max.fill"
         case 1: "sun.min.fill"
@@ -35,12 +38,44 @@ struct DailyForecast: Codable, Hashable, Identifiable {
     }
 }
 
+/// The weather right now, as reported with the forecast.
+struct CurrentWeather: Codable, Hashable {
+    var temperature: Double
+    /// WMO weather interpretation code.
+    var code: Int
+    /// When it was downloaded.
+    var fetchedAt: Date
+    /// False at night. Missing in older caches, which then count as day.
+    var isDay: Bool? = nil
+
+    /// The day symbol, or a moon instead of the sun at night.
+    var symbolName: String {
+        guard isDay == false else { return DailyForecast.symbolName(for: code) }
+        switch code {
+        case 0, 1: return "moon.stars.fill"
+        case 2: return "cloud.moon.fill"
+        default: return DailyForecast.symbolName(for: code)
+        }
+    }
+
+    /// How long the current temperature is shown after it was downloaded.
+    /// Older values say little about "now".
+    static let showFor: TimeInterval = 3 * 3600
+
+    func isFresh(at date: Date) -> Bool {
+        let age = date.timeIntervalSince(fetchedAt)
+        return age >= -60 && age < Self.showFor
+    }
+}
+
 /// The last downloaded forecast, kept so the wallpaper still shows weather
 /// when the morning automation runs without a network connection.
 struct ForecastCache: Codable, Hashable {
     var location: WeatherLocation
     var fetchedAt: Date
     var days: [DailyForecast]
+    /// Missing in caches saved before the current temperature was added.
+    var current: CurrentWeather?
 
     private static let storageKey = "forecastCache.v1"
 

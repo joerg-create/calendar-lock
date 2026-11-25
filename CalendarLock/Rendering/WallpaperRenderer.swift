@@ -39,8 +39,14 @@ enum WallpaperBuilder {
             content.month = MonthGrid.make(for: now)
             content.eventDays = service.daysWithEvents(inMonthOf: now, settings: settings)
         }
-        if settings.showWeather || settings.artwork == .weather, let location = settings.weatherLocation {
-            content.forecast = await WeatherService.forecast(for: location, days: 5, now: now)
+        if settings.showWeather || settings.showCurrentTemperature || settings.artwork == .weather,
+           let location = settings.weatherLocation {
+            let weather = await WeatherService.weather(for: location, days: 5, now: now)
+            content.forecast = weather.days
+            if settings.showCurrentTemperature, let current = weather.current {
+                content.current = current
+                content.placeName = location.name
+            }
             if let first = content.forecast.first, Calendar.current.isDate(first.date, inSameDayAs: now) {
                 content.weatherCode = first.code
             }
